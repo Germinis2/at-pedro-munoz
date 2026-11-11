@@ -23,7 +23,7 @@ const tabs = {
   mvp: 'MVP',
   tienda: 'Tienda',
   patrocinadores: 'Patrocinadores',
-  escudos: 'Escudos',
+  escudos: 'Rivales',
   club: 'Club',
   admins: 'Administradores',
 } as const
