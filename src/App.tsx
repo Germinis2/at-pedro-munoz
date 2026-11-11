@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
+import { SettingsProvider } from './data/settings'
 import { TeamProvider, TeamsProvider } from './data/teams'
 import { Home } from './pages/Home'
 import { MatchPage } from './pages/MatchPage'
@@ -38,19 +39,21 @@ const teamRoutes = (team: 'primer' | 'juvenil', path: string) => (
 
 export default function App() {
   return (
-    <TeamsProvider>
-      <Routes>
-        <Route
-          path="/admin/*"
-          element={
-            <Suspense fallback={<p className="p-10 text-center text-white/50">Cargando…</p>}>
-              <Admin />
-            </Suspense>
-          }
-        />
-        {teamRoutes('primer', '/')}
-        {teamRoutes('juvenil', '/juvenil')}
-      </Routes>
-    </TeamsProvider>
+    <SettingsProvider>
+      <TeamsProvider>
+        <Routes>
+          <Route
+            path="/admin/*"
+            element={
+              <Suspense fallback={<p className="p-10 text-center text-white/50">Cargando…</p>}>
+                <Admin />
+              </Suspense>
+            }
+          />
+          {teamRoutes('primer', '/')}
+          {teamRoutes('juvenil', '/juvenil')}
+        </Routes>
+      </TeamsProvider>
+    </SettingsProvider>
   )
 }

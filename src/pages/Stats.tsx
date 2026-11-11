@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { PlayerImage } from '../components/PlayerImage'
 import { positionLabel } from '../data/build'
+import { useClub } from '../data/settings'
 import { useTeam } from '../data/teams'
 import type { StatKey } from '../data/types'
 
@@ -44,9 +45,10 @@ export function Leaderboard({ title, stat, limit = 5, compact = false }: { title
 
 export function Stats() {
   const team = useTeam()
+  const { season } = useClub()
   return (
     <section>
-      <p className="label-caps">{team.label} · Temporada 2026/27</p>
+      <p className="label-caps">{team.label} · Temporada {season}</p>
       <h1 className="font-display text-5xl font-extrabold uppercase italic leading-none md:text-6xl">Estadísticas</h1>
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Leaderboard title="Goleadores" stat="goals" limit={10} />

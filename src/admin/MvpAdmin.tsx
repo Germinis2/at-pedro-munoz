@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { club, crestFor } from '../data/club'
+import { clubImage, crestFor } from '../data/club'
+import { useClub } from '../data/settings'
 import { fetchResults, fmtCloses, isOpen } from '../data/mvp'
 import { mvpImageBlob, shareOrDownload } from '../data/mvpImage'
 import { notify } from '../data/push'
@@ -10,6 +11,7 @@ import { Button, Notice } from './ui'
 
 export function MvpAdmin({ team }: { team: 'primer' | 'juvenil' }) {
   const { teams, reload } = useTeams()
+  const club = useClub()
   const [matches, setMatches] = useState<MatchRow[]>([])
   const [polls, setPolls] = useState<MvpPoll[]>([])
   const [results, setResults] = useState<Record<number, { player_id: string; votes: number }[]>>({})
@@ -51,7 +53,7 @@ export function MvpAdmin({ team }: { team: 'primer' | 'juvenil' }) {
   // Imagen vertical del ganador para publicar en Instagram (en el móvil se comparte directamente)
   const instagram = async (m: MatchRow, playerId: string, votes: number, total: number) => {
     const p = players.find((x) => x.id === playerId)
-    const us = { name: club.shortName, crest: club.crest, goals: m.score_us ?? 0 }
+    const us = { name: club.shortName, crest: clubImage(club.crest), goals: m.score_us ?? 0 }
     const them = { name: m.opponent, crest: crestFor(m.opponent), goals: m.score_them ?? 0 }
     try {
       const blob = await mvpImageBlob({

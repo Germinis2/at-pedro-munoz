@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom'
 import { Crest } from '../components/Crest'
 import { supabase } from '../lib/supabase'
 import { AdminsAdmin } from './AdminsAdmin'
+import { ClubAdmin } from './ClubAdmin'
+import { CrestsAdmin } from './CrestsAdmin'
 import { Login, NewPassword } from './Auth'
 import { MatchesAdmin } from './MatchesAdmin'
 import { MvpAdmin } from './MvpAdmin'
@@ -21,6 +23,8 @@ const tabs = {
   mvp: 'MVP',
   tienda: 'Tienda',
   patrocinadores: 'Patrocinadores',
+  escudos: 'Escudos',
+  club: 'Club',
   admins: 'Administradores',
 } as const
 type Tab = keyof typeof tabs
@@ -99,6 +103,8 @@ export default function Admin() {
             {tab === 'mvp' && <MvpAdmin team={team} />}
             {tab === 'tienda' && <ShopAdmin />}
             {tab === 'patrocinadores' && <SponsorsAdmin />}
+            {tab === 'escudos' && <CrestsAdmin />}
+            {tab === 'club' && <ClubAdmin />}
             {tab === 'admins' && <AdminsAdmin me={session.user.email ?? ''} />}
           </div>
         </>

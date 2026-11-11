@@ -6,7 +6,7 @@ import { MatchCard, ResultDot, fmtLongDay, fmtTime } from '../components/MatchCa
 import { MvpCard } from '../components/MvpCard'
 import { PlayerImage } from '../components/PlayerImage'
 import { kickoff, played, sortPlayers, summary, upcoming } from '../data/build'
-import { club } from '../data/club'
+import { useClub } from '../data/settings'
 import { useTeam, useTeams } from '../data/teams'
 import { Leaderboard } from './Stats'
 
@@ -54,6 +54,7 @@ function TeamSwitch() {
 
 export function Home() {
   const team = useTeam()
+  const club = useClub()
   const next = upcoming(team.matches)[0]
   const results = played(team.matches).slice(0, 3)
   const cd = useCountdown(next?.time ? kickoff(next) : undefined)

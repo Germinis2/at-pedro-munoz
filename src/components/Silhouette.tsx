@@ -8,8 +8,8 @@ export function Silhouette({ className = '' }: { className?: string }) {
           <stop offset="1" stopColor="#ffffff" stopOpacity=".08" />
         </linearGradient>
         <linearGradient id="sil-shirt" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor="#e5263f" />
-          <stop offset="1" stopColor="#7a1022" />
+          <stop offset="0" style={{ stopColor: 'var(--color-club-500)' }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-club-700)' }} />
         </linearGradient>
       </defs>
       {/* cabeza y cuello */}

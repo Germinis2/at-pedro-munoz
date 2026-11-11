@@ -1,5 +1,5 @@
 // Imagen del MVP para Instagram (1080x1350, vertical 4:5), dibujada en el navegador con canvas
-import { club } from './club'
+import { club, clubImage, palette } from './club'
 
 export interface MvpImageData {
   name: string // nombre en la web, p. ej. "Reyes Pulpón"
@@ -15,7 +15,6 @@ export interface MvpImageData {
 const W = 1080
 const H = 1350
 const GOLD = '#f5c84c'
-const RED = { 950: '#1c0207', 900: '#33050d', 800: '#520a17', 700: '#7a1022', 600: '#a3162c', 500: '#d11f3a' }
 const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif'
 
 function load(src: string) {
@@ -56,12 +55,13 @@ function contain(ctx: CanvasRenderingContext2D, img: HTMLImageElement, cx: numbe
 }
 
 export async function drawMvpImage(d: MvpImageData): Promise<HTMLCanvasElement> {
+  const RED = palette(club.color)
   await Promise.all([
     document.fonts.load(`italic 800 100px "Barlow Condensed"`),
     document.fonts.load(`700 40px "Barlow Condensed"`),
     document.fonts.load(`600 40px "Barlow Condensed"`),
   ]).catch(() => {})
-  const [photo, crest, homeCrest, awayCrest] = await Promise.all([tryLoad(d.photo), tryLoad(club.crest), tryLoad(d.home.crest), tryLoad(d.away.crest)])
+  const [photo, crest, homeCrest, awayCrest] = await Promise.all([tryLoad(d.photo), tryLoad(clubImage(club.crest)), tryLoad(d.home.crest), tryLoad(d.away.crest)])
 
   const canvas = document.createElement('canvas')
   canvas.width = W
@@ -102,7 +102,7 @@ export async function drawMvpImage(d: MvpImageData): Promise<HTMLCanvasElement> 
   ctx.fillStyle = '#fff'
   ctx.font = `italic 800 54px ${FONT}`
   ctx.fillText(club.name.toUpperCase(), 200, 116)
-  ctx.fillStyle = '#f08a9a'
+  ctx.fillStyle = RED[300]
   ctx.font = `700 28px ${FONT}`
   ctx.letterSpacing = '5px'
   ctx.fillText(d.juvenil ? 'JUVENIL · TEMPORADA ' + club.season : 'PRIMER EQUIPO · TEMPORADA ' + club.season, 202, 158)
@@ -157,7 +157,7 @@ export async function drawMvpImage(d: MvpImageData): Promise<HTMLCanvasElement> 
 
   // Pie: resultado del partido
   const by = 1196, bh = 110
-  ctx.fillStyle = 'rgba(28,2,7,0.75)'
+  ctx.fillStyle = RED[950] + 'bf' // 75 % de opacidad
   ctx.fillRect(0, by, W, bh)
   ctx.fillStyle = RED[500]
   ctx.fillRect(0, by, W, 6)

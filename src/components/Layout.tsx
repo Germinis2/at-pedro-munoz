@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { club } from '../data/club'
+import { useClub, useClubImages } from '../data/settings'
 import { useTeam } from '../data/teams'
 import { Crest } from './Crest'
 import { BagIcon, BallIcon, ChartIcon, FacebookIcon, HomeIcon, InstagramIcon, PhoneIcon, PinIcon, ShirtIcon, TrophyIcon } from './Icons'
@@ -18,6 +18,8 @@ const nav = [
 export function Layout() {
   const { pathname } = useLocation()
   const team = useTeam()
+  const club = useClub()
+  const { stadiumPhoto } = useClubImages()
   const href = (to: string) => team.base + to || '/'
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -80,7 +82,7 @@ export function Layout() {
           {/* Estadio: foto, cómo llegar y teléfono */}
           <div className="flex w-full max-w-sm flex-col overflow-hidden rounded-lg border border-white/10 bg-white/[0.03] text-left sm:flex-row md:max-w-md">
             <img
-              src={club.stadiumPhoto}
+              src={stadiumPhoto}
               alt={club.stadiumFull}
               loading="lazy"
               className="aspect-[16/9] w-full object-cover sm:aspect-auto sm:w-40 sm:shrink-0"

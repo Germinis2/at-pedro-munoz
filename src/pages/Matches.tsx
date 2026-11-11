@@ -1,15 +1,17 @@
 import { MatchCard } from '../components/MatchCard'
 import { played, upcoming } from '../data/build'
+import { useClub } from '../data/settings'
 import { useTeam } from '../data/teams'
 
 export function Matches() {
   const team = useTeam()
+  const { season } = useClub()
   const next = upcoming(team.matches)
   const past = played(team.matches)
   return (
     <section className="space-y-10">
       <div>
-        <p className="label-caps">{team.label} · Temporada 2026/27</p>
+        <p className="label-caps">{team.label} · Temporada {season}</p>
         <h1 className="font-display text-5xl font-extrabold uppercase italic leading-none md:text-6xl">Partidos</h1>
       </div>
       <div>

@@ -3,12 +3,14 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from '../components/Icons'
 import { PlayerImage } from '../components/PlayerImage'
 import { positionLabel, positionLabels, positionOrder, sortPlayers } from '../data/build'
+import { useClub } from '../data/settings'
 import { useTeam } from '../data/teams'
 import type { Position } from '../data/types'
 
 type Filter = 'ALL' | Position
 
 export function Squad() {
+  const { season } = useClub()
   const [filter, setFilter] = useState<Filter>('ALL')
   const [active, setActive] = useState(0)
   const navigate = useNavigate()
@@ -41,7 +43,7 @@ export function Squad() {
     <section>
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="label-caps">{team.label} · Temporada 2026/27</p>
+          <p className="label-caps">{team.label} · Temporada {season}</p>
           <h1 className="font-display text-5xl font-extrabold uppercase italic leading-none md:text-6xl">Plantilla</h1>
         </div>
         <p className="text-sm text-white/50">{list.length} jugadores</p>

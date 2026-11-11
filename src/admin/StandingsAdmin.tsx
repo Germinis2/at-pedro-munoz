@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { toResult } from '../data/build'
 import { isClub, matchName, parseClasificacion } from '../data/clasificacion'
-import { club, ffcmPages } from '../data/club'
+import { ffcmPages } from '../data/club'
+import { useClub } from '../data/settings'
 import { capitalize } from '../data/names'
 import {
   compareStandings,
@@ -25,6 +26,7 @@ type Msg = { kind: 'error' | 'ok' | 'info'; text: string }
 
 export function StandingsAdmin({ team }: { team: 'primer' | 'juvenil' }) {
   const { teams, reload } = useTeams()
+  const club = useClub()
   const [rows, setRows] = useState<StandingRow[]>([])
   const [round, setRound] = useState(0)
   const [results, setResults] = useState<GroupResult[]>([])

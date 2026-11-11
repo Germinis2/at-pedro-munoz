@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { WhatsAppIcon } from '../components/Icons'
-import { club } from '../data/club'
+import { useClub } from '../data/settings'
 import { fetchProducts, fmtPrice, orderText, productImageUrl, whatsappUrl, type Product } from '../data/products'
 
 function WhatsAppButton({ href, children, className = '' }: { href: string; children: React.ReactNode; className?: string }) {
@@ -62,6 +62,7 @@ function ProductCard({ p }: { p: Product }) {
 }
 
 export function Shop() {
+  const club = useClub()
   const [products, setProducts] = useState<Product[] | null>(null)
   useEffect(() => {
     fetchProducts().then(setProducts).catch(() => setProducts([]))

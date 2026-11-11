@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { kickoff } from '../data/build'
-import { club } from '../data/club'
+import { useClub } from '../data/settings'
 import { useTeam } from '../data/teams'
 import type { Match, Result } from '../data/types'
 import { Crest } from './Crest'
@@ -22,6 +22,7 @@ function Team({ name, ours }: { name: string; ours: boolean }) {
 
 export function MatchCard({ match, className = '' }: { match: Match; className?: string }) {
   const { base } = useTeam()
+  const club = useClub()
   const us = <Team name={club.shortName} ours />
   const them = <Team name={match.opponent} ours={false} />
   const score = match.score && (match.home ? `${match.score.us} - ${match.score.them}` : `${match.score.them} - ${match.score.us}`)

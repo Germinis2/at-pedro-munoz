@@ -1,9 +1,12 @@
-import { club as clubData, crestFor } from '../data/club'
+import { crestFor } from '../data/club'
+import { useClub, useClubImages } from '../data/settings'
 
 // Escudo del club, el de un rival (por nombre) o uno genérico si no lo tenemos
 export function Crest({ className = 'size-10', club = true, team }: { className?: string; club?: boolean; team?: string }) {
+  const clubData = useClub()
+  const { crest } = useClubImages()
   if (club) {
-    return <img src={clubData.crest} alt={`Escudo ${clubData.name}`} className={`object-contain ${className}`} />
+    return <img src={crest} alt={`Escudo ${clubData.name}`} className={`object-contain ${className}`} />
   }
   const src = team && crestFor(team)
   if (src) {

@@ -6,7 +6,7 @@ import { fmtLongDay, fmtTime } from '../components/MatchCard'
 import { MvpCard } from '../components/MvpCard'
 import { PlayerImage } from '../components/PlayerImage'
 import { actaUrl } from '../data/build'
-import { club } from '../data/club'
+import { useClub } from '../data/settings'
 import { splitFfcm } from '../data/names'
 import { useTeam, useTeams } from '../data/teams'
 import type { Match, Player } from '../data/types'
@@ -41,6 +41,7 @@ function buildEvents(m: Match, name: ReturnType<typeof useNames>): Event[] {
 }
 
 function Header({ m }: { m: Match }) {
+  const club = useClub()
   const us = { name: club.shortName, ours: true }
   const them = { name: m.opponent, ours: false }
   const [home, away] = m.home ? [us, them] : [them, us]
@@ -195,6 +196,7 @@ function TeamLineup({ side, base }: { side: Side; base: string }) {
 
 // Los dos equipos: lado a lado en escritorio y con pestañas en el móvil (local primero)
 function Lineups({ m, base }: { m: Match; base: string }) {
+  const club = useClub()
   const l = m.lineup!
   const us: Side = { label: club.shortName, ours: true, starters: l.starters, bench: l.bench, subs: l.subs, scorers: l.goals.flatMap((g) => (g.player ? [g.player] : [])) }
   const them: Side | null = l.rival

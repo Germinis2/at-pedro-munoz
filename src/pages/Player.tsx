@@ -5,6 +5,7 @@ import { Shirt } from '../components/Shirt'
 import { PlayerImage } from '../components/PlayerImage'
 import { StatRing } from '../components/StatRing'
 import { positionLabel, sortPlayers, upcoming } from '../data/build'
+import { useClub } from '../data/settings'
 import { useTeam } from '../data/teams'
 import type { StatKey } from '../data/types'
 
@@ -20,6 +21,7 @@ function Stat({ value, label }: { value: number | string; label: string }) {
 export function Player() {
   const { id } = useParams()
   const team = useTeam()
+  const { season } = useClub()
   const sorted = sortPlayers(team.players)
   const index = sorted.findIndex((p) => p.id === id)
   const p = sorted[index]
@@ -92,7 +94,7 @@ export function Player() {
         <p className="mt-2 text-sm text-white/50">{p.fullName}</p>
 
         <div className="panel mt-8 p-5 md:p-7">
-          <p className="label-caps mb-5">Temporada 2026/27</p>
+          <p className="label-caps mb-5">Temporada {season}</p>
           <div className={`grid gap-6 ${team.full ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
             {stats.map((s) => <Stat key={s.label} {...s} />)}
           </div>
