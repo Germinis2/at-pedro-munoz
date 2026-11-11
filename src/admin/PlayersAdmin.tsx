@@ -5,7 +5,7 @@ import { photoFor, removePlayerPhoto, uploadPlayerPhoto } from '../data/photos'
 import { useTeams } from '../data/teams'
 import type { PlayerRow, Position } from '../data/types'
 import { supabase } from '../lib/supabase'
-import { Button, Field, Input, Notice, Select, num } from './ui'
+import { Button, Field, Input, Notice, Select, inputCls, num } from './ui'
 
 const manual = [
   ['assists', 'Asist.'],
@@ -118,10 +118,25 @@ export function PlayersAdmin({ team }: { team: 'primer' | 'juvenil' }) {
     reload()
   }
 
+  // Uno o varios jugadores, uno por línea: «APELLIDOS, NOMBRE» o con el dorsal delante, como en las alineaciones del acta
   const add = async () => {
-    const raw = ffcm.trim().toUpperCase()
-    if (!/^[^,]+,[^,]+$/.test(raw)) return setError('Escríbelo como en el acta: APELLIDOS, NOMBRE')
-    const { error } = await supabase.from('players').insert({ id: splitFfcm(raw).id, team_id: team, ffcm: raw })
+    const lines = ffcm.split('\n').map((l) => l.trim()).filter(Boolean)
+    const rows: Pick<PlayerRow, 'id' | 'team_id' | 'ffcm' | 'number'>[] = []
+    const bad: string[] = []
+    for (const line of lines) {
+      const m = /^(?:(\d{1,2})\s+)?([^,\d]+,[^,\d]+)$/.exec(line.replace(/\s+/g, ' '))
+      if (!m) {
+        bad.push(line)
+        continue
+      }
+      const raw = m[2].trim().toUpperCase()
+      const id = splitFfcm(raw).id
+      if (players.some((p) => p.id === id) || rows.some((r) => r.id === id)) continue
+      rows.push({ id, team_id: team, ffcm: raw, number: m[1] ? Number(m[1]) : null })
+    }
+    if (bad.length) return setError(`No entiendo estas líneas (escríbelas como en el acta: APELLIDOS, NOMBRE): ${bad.join(' · ')}`)
+    if (!rows.length) return setError('Esos jugadores ya están en la plantilla.')
+    const { error } = await supabase.from('players').insert(rows)
     if (error) return setError(error.message)
     setFfcm('')
     setError('')
@@ -138,10 +153,17 @@ export function PlayersAdmin({ team }: { team: 'primer' | 'juvenil' }) {
         {full && ' Asistencias, paradas y tarjetas se apuntan aquí.'}
       </Notice>
       <div className="panel flex flex-wrap items-end gap-2 p-4">
-        <Field label="Añadir jugador (como en el acta)" className="min-w-60 flex-1">
-          <Input value={ffcm} placeholder="APELLIDOS, NOMBRE" onChange={(e) => setFfcm(e.target.value)} />
+        <Field label="Añadir jugadores (uno por línea, como en el acta)" className="min-w-60 flex-1">
+          <textarea
+            value={ffcm}
+            rows={3}
+            placeholder={'APELLIDOS, NOMBRE\n7 APELLIDOS, NOMBRE   ← con el dorsal delante también vale'}
+            onChange={(e) => setFfcm(e.target.value)}
+            className={inputCls}
+          />
         </Field>
-        <Button onClick={add} disabled={!ffcm}>Añadir</Button>
+        <Button onClick={add} disabled={!ffcm.trim()}>Añadir</Button>
+        <p className="w-full text-xs text-white/40">Puedes pegar de golpe los titulares y suplentes de un acta: los dorsales se guardan solos.</p>
         {error && <div className="w-full"><Notice kind="error">{error}</Notice></div>}
       </div>
       {players.map((p) => <PlayerRowEditor key={p.id + JSON.stringify(p)} initial={p} full={full} onSaved={saved} />)}

@@ -10,6 +10,22 @@ import { Button, Notice } from './ui'
 
 type Filter = 'todos' | 'faltan'
 
+// Búsqueda de imágenes del escudo; el nombre sin «"B"» ni siglas sueltas encuentra más
+const searchUrl = (name: string) => {
+  const q = name.replace(/"[^"]*"/g, '').replace(/\b[A-Z]\.(?:[A-Z]\.)*/g, ' ').replace(/\s+/g, ' ').trim()
+  return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`escudo ${q} fútbol`)}`
+}
+
+// Imagen copiada en el portapapeles («Copiar imagen» en el navegador)
+async function clipboardImage(): Promise<File> {
+  if (!navigator.clipboard?.read) throw new Error('Este navegador no deja pegar imágenes: guarda la imagen y usa «Subir».')
+  for (const item of await navigator.clipboard.read()) {
+    const type = item.types.find((t) => t.startsWith('image/'))
+    if (type) return new File([await item.getType(type)], 'escudo', { type })
+  }
+  throw new Error('No hay ninguna imagen copiada. En la búsqueda, mantén pulsado (o clic derecho) sobre el escudo → «Copiar imagen».')
+}
+
 // Escudos de los rivales: todos los nombres que salen en partidos, clasificación y jornadas de los dos equipos
 export function CrestsAdmin() {
   const { teams } = useTeams()
@@ -49,6 +65,14 @@ export function CrestsAdmin() {
     setBusy(null)
   }
 
+  const paste = async (name: string) => {
+    try {
+      await upload(name, await clipboardImage())
+    } catch (e) {
+      setError(`${name}: ${e instanceof Error ? e.message : 'no se pudo pegar'}`)
+    }
+  }
+
   const remove = async (name: string) => {
     const path = saved.crests[name]
     if (!path || !confirm(`¿Quitar el escudo subido de ${name}?`)) return
@@ -65,8 +89,8 @@ export function CrestsAdmin() {
   return (
     <div className="space-y-4">
       <Notice>
-        Escudos de los rivales en partidos, clasificación y jornadas. Mejor PNG con fondo transparente; se reducen solos al subirlos. Si un equipo sale
-        con otro nombre en otra competición, súbelo también para ese nombre.
+        Escudos de los rivales en partidos, clasificación y jornadas. Lo más rápido: «Buscar» abre la búsqueda del escudo; copia la imagen (mantén
+        pulsado o clic derecho → «Copiar imagen») y vuelve aquí a «Pegar». Mejor con fondo transparente; se reducen solos.
       </Notice>
       <div className="flex flex-wrap items-center gap-2">
         {(
@@ -90,7 +114,7 @@ export function CrestsAdmin() {
         {shown.map((name) => {
           const st = status(name)
           return (
-            <li key={name} className={`panel flex items-center gap-3 p-3 ${busy === name ? 'opacity-50' : ''}`}>
+            <li key={name} className={`panel flex flex-wrap items-center gap-3 p-3 ${busy === name ? 'opacity-50' : ''}`}>
               <Crest club={false} team={name} className="size-11 shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{name}</p>
@@ -98,15 +122,23 @@ export function CrestsAdmin() {
                   {st === 'subido' ? 'Subido desde el panel' : st === 'incluido' ? 'Incluido en la web' : 'Sin escudo'}
                 </p>
               </div>
-              <label className="cursor-pointer rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold hover:bg-white/15">
-                {st === 'falta' ? 'Subir' : 'Cambiar'}
-                <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" disabled={!!busy} onChange={(e) => upload(name, e.target.files?.[0])} />
-              </label>
-              {st === 'subido' && (
-                <Button variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => remove(name)} disabled={!!busy}>
-                  Quitar
+              <div className="flex w-full flex-wrap justify-end gap-1.5 sm:w-auto">
+                <a href={searchUrl(name)} target="_blank" rel="noreferrer" className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold hover:bg-white/15">
+                  Buscar ↗
+                </a>
+                <Button variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => paste(name)} disabled={!!busy}>
+                  Pegar
                 </Button>
-              )}
+                <label className="cursor-pointer rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold hover:bg-white/15">
+                  {st === 'falta' ? 'Subir' : 'Cambiar'}
+                  <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" disabled={!!busy} onChange={(e) => upload(name, e.target.files?.[0])} />
+                </label>
+                {st === 'subido' && (
+                  <Button variant="ghost" className="!px-3 !py-1.5 text-xs" onClick={() => remove(name)} disabled={!!busy}>
+                    Quitar
+                  </Button>
+                )}
+              </div>
             </li>
           )
         })}

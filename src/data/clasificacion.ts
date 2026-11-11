@@ -1,3 +1,4 @@
+import { club } from './club'
 import type { Result } from './types'
 
 // Lee la clasificación copiando el texto de la página de la FFCM (Ctrl+A, Ctrl+C), igual que las actas.
@@ -110,7 +111,12 @@ export function matchName(ffcm: string, candidates: string[]): string | null {
   return best
 }
 
+// Palabras que llevan muchos clubes y no sirven para reconocer el nuestro
+const generic = new Set(['at', 'atco', 'atletico', 'cd', 'cf', 'fc', 'ud', 'sd', 'ad', 'cp', 'club', 'deportivo', 'deportiva', 'futbol', 'balompie', 'union', 'de', 'del', 'la', 'el', 'los', 'las'])
+
+// ¿Es nuestro club? Por las palabras propias de su nombre en la federación (Panel → Club), p. ej. «pedro» y «muñoz»
 export const isClub = (name: string) => {
-  const w = norm(name)
-  return w.includes('pedro') && w.includes('munoz')
+  const own = norm(club.fedName).filter((w) => !generic.has(w))
+  const w = new Set(norm(name))
+  return own.length > 0 && own.every((x) => w.has(x))
 }

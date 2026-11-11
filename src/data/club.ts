@@ -10,6 +10,7 @@ export interface FedGroup {
 
 export interface ClubSettings {
   name: string
+  fedName: string // nombre exacto en la federación, como sale en las actas
   shortName: string
   region: string
   season: string
@@ -28,6 +29,7 @@ export interface ClubSettings {
 // Valores por defecto: los que se usan mientras no se cambien desde el panel (Panel → Club)
 export const defaults: ClubSettings = {
   name: 'At. Pedro Muñoz C.F.',
+  fedName: 'AT. PEDRO MUÑOZ C.F.',
   shortName: 'At. Pedro Muñoz',
   region: 'Castilla-La Mancha',
   season: '2026/27',

@@ -136,14 +136,14 @@ export function ClubAdmin() {
     setDirty(true)
     setForm((f) => ({ ...f, [k]: v }))
   }
-  const text = (k: 'name' | 'shortName' | 'region' | 'season' | 'town' | 'stadiumFull' | 'maps' | 'phone' | 'whatsapp') => ({
+  const text = (k: 'name' | 'fedName' | 'shortName' | 'region' | 'season' | 'town' | 'stadiumFull' | 'maps' | 'phone' | 'whatsapp') => ({
     value: form[k],
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(k, e.target.value),
   })
   const setTeam = (id: string, patch: Partial<TeamRow>) => setTeams((ts) => ts.map((t) => (t.id === id ? { ...t, ...patch } : t)))
 
   const save = async () => {
-    if (!form.name.trim() || !form.shortName.trim() || !form.season.trim()) return setMsg({ kind: 'error', text: 'Faltan el nombre del club o la temporada.' })
+    if (!form.name.trim() || !form.shortName.trim() || !form.fedName.trim() || !form.season.trim()) return setMsg({ kind: 'error', text: 'Faltan el nombre del club o la temporada.' })
     setBusy(true)
     setMsg(null)
     try {
@@ -178,6 +178,9 @@ export function ClubAdmin() {
           </Field>
           <Field label="Nombre corto (cabecera y partidos)">
             <Input {...text('shortName')} />
+          </Field>
+          <Field label="Nombre en la federación (como sale en las actas)" className="sm:col-span-2">
+            <Input {...text('fedName')} placeholder="AT. PEDRO MUÑOZ C.F." />
           </Field>
           <Field label="Localidad">
             <Input {...text('town')} />

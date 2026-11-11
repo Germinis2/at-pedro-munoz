@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { defaults, mergeSettings, palette, parseFedUrl } from './club'
+import { isClub } from './clasificacion'
+import { club, defaults, mergeSettings, palette, parseFedUrl } from './club'
 
 describe('ajustes del club', () => {
   it('sin nada guardado quedan los valores por defecto', () => {
@@ -24,6 +25,15 @@ describe('ajustes del club', () => {
     expect(p[500]).toBe('#1f5fbf')
     expect(p[950]).toBe('#040d1a')
     expect(p[100]).toBe('#e4ecf7')
+  })
+
+  it('reconoce al club por su nombre en la federación, sin las palabras genéricas', () => {
+    expect(isClub('AT. PEDRO MUÑOZ C.F.')).toBe(true)
+    expect(isClub('C.D. UTICA')).toBe(false)
+    club.fedName = 'C.D. UTICA'
+    expect(isClub('C.D. UTICA')).toBe(true)
+    expect(isClub('U.D. LA GUARDIA')).toBe(false)
+    club.fedName = defaults.fedName
   })
 
   it('lee los códigos del enlace del calendario de la federación andaluza', () => {

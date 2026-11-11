@@ -182,9 +182,12 @@ export function StandingsAdmin({ team }: { team: 'primer' | 'juvenil' }) {
     const gone = old.map((o) => o.team).filter((t) => !keep.includes(t))
     const del = gone.length ? await supabase.from('standings').delete().eq('team_id', team).in('team', gone) : { error: null }
     const t = await supabase.from('teams').update({ standings_round: round }).eq('id', team)
-    let error = up.error ?? del.error ?? t.error
+    let error: { message: string } | null = up.error ?? del.error ?? t.error
+    let created = 0
     if (!error && resultsDirty) error = await saveResults()
-    setMsg(error ? { kind: 'error', text: error.message } : { kind: 'ok', text: resultsDirty ? 'Resultados y clasificación guardados' : 'Clasificación guardada' })
+    if (!error && resultsDirty) [error, created] = await createOurMatches()
+    const extra = created ? `. Añadidos ${created} partidos del club en «Partidos» (la hora y el campo se ponen allí).` : ''
+    setMsg(error ? { kind: 'error', text: error.message } : { kind: 'ok', text: (resultsDirty ? 'Resultados y clasificación guardados' : 'Clasificación guardada') + extra })
     if (!error) {
       setResultsDirty(false)
       reload()
@@ -202,6 +205,19 @@ export function StandingsAdmin({ team }: { team: 'primer' | 'juvenil' }) {
       if (d.error) return d.error
     }
     return null
+  }
+
+  // Con el calendario, los partidos del club que aún no están en «Partidos» se crean solos (sin hora ni campo)
+  const createOurMatches = async (): Promise<[{ message: string } | null, number]> => {
+    const existing = await supabase.from('matches').select('round').eq('team_id', team)
+    if (existing.error) return [existing.error, 0]
+    const have = new Set((existing.data as { round: number }[]).map((m) => m.round))
+    const rows = results
+      .filter((r) => (isOurs(r.home) || isOurs(r.away)) && !have.has(r.round) && r.date)
+      .map((r) => ({ team_id: team, round: r.round, date: r.date!, time: null, home: isOurs(r.home), opponent: isOurs(r.home) ? r.away : r.home, venue: null }))
+    if (!rows.length) return [null, 0]
+    const ins = await supabase.from('matches').insert(rows)
+    return [ins.error, ins.error ? 0 : rows.length]
   }
 
   const rounds = [...new Set(results.map((r) => r.round))]

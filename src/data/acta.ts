@@ -1,8 +1,8 @@
 // Lee el texto de un acta de la FFCM copiado de la web (Ctrl+A, Ctrl+C en la página del acta).
 // La FFCM no sirve las actas a servidores, así que se copian a mano desde el navegador.
+import { club } from './club'
 import type { Lineup } from './types'
 
-const CLUB = 'AT. PEDRO MUÑOZ C.F.'
 
 export interface ParsedActa {
   round: number | null
@@ -15,6 +15,8 @@ export interface ParsedActa {
 }
 
 export function parseActa(raw: string): ParsedActa {
+  // Nombre del club tal cual sale en el acta (Panel → Club)
+  const CLUB = club.fedName.toUpperCase().trim()
   const text = raw
     .replace(/eval\(function[\s\S]*?\{\}\)\);/g, '')
     .replace(/ntype\([^)]*\);|#idh\d+:[a-z]+\{[^}]*\}/g, '')
@@ -27,7 +29,7 @@ export function parseActa(raw: string): ParsedActa {
 
   // El acta trae dos bloques "EQUIPO Titulares … Suplentes … Sustituciones … Tarjetas", uno por equipo
   const start = text.indexOf(`${CLUB} Titulares`)
-  if (start < 0) throw new Error('No encuentro la alineación del At. Pedro Muñoz. ¿Has copiado la página entera del acta?')
+  if (start < 0) throw new Error(`No encuentro la alineación de ${CLUB} en el acta. ¿Has copiado la página entera? Si en la federación el club se llama distinto, cámbialo en Panel → Club.`)
   const ourAt = start + CLUB.length
   const titulares = [...text.matchAll(/ Titulares /g)].map((m) => m.index!)
   const rivalAt = titulares.find((i) => Math.abs(i - ourAt) > 5)
