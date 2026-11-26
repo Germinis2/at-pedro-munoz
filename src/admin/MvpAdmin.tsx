@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { PlayerImage } from '../components/PlayerImage'
 import { clubImage, crestFor } from '../data/club'
 import { useClub } from '../data/settings'
-import { fetchResults, fmtCloses, isOpen } from '../data/mvp'
+import { sortPlayers } from '../data/build'
+import { fetchResults, fmtCloses, isOpen, MAX_CANDIDATES, MIN_CANDIDATES, playedNames } from '../data/mvp'
 import { mvpImageBlob, shareOrDownload } from '../data/mvpImage'
 import { notify } from '../data/push'
 import { useTeams } from '../data/teams'
@@ -16,6 +18,8 @@ export function MvpAdmin({ team }: { team: 'primer' | 'juvenil' }) {
   const [polls, setPolls] = useState<MvpPoll[]>([])
   const [results, setResults] = useState<Record<number, { player_id: string; votes: number }[]>>({})
   const [error, setError] = useState('')
+  const [picking, setPicking] = useState<number | null>(null) // partido para el que se están eligiendo candidatos
+  const [selected, setSelected] = useState<string[]>([])
 
   const load = useCallback(async () => {
     const m = await supabase.from('matches').select('*').eq('team_id', team).not('score_us', 'is', null).order('date', { ascending: false })
@@ -37,13 +41,25 @@ export function MvpAdmin({ team }: { team: 'primer' | 'juvenil' }) {
     load()
     reload()
   }
-  // Abre la votación y avisa a quien tenga los avisos activados
-  const openVote = async (matchId: number) => {
-    const { data, error } = await supabase.from('mvp_polls').insert({ match_id: matchId }).select('id').single()
-    if (!error) await notify('mvp', data.id)
+  // Abre la votación con los candidatos elegidos y avisa a quien tenga los avisos activados
+  const openVote = async (matchId: number, candidates: string[]) => {
+    const { data, error } = await supabase.from('mvp_polls').insert({ match_id: matchId, candidates }).select('id').single()
+    if (!error) {
+      await notify('mvp', data.id)
+      setPicking(null)
+      setSelected([])
+    }
     run(Promise.resolve({ error }))
   }
+  const startPicking = (matchId: number) => {
+    setPicking(matchId)
+    setSelected([])
+    setError('')
+  }
+  const toggle = (id: string) =>
+    setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : cur.length < MAX_CANDIDATES ? [...cur, id] : cur))
   const players = teams[team].players
+  const squad = sortPlayers(players)
   const name = (id: string) => {
     const p = players.find((x) => x.id === id)
     return p ? `${p.firstName} ${p.lastName}` : id
@@ -75,7 +91,7 @@ export function MvpAdmin({ team }: { team: 'primer' | 'juvenil' }) {
   return (
     <div className="space-y-3">
       <Notice>
-        Abre la votación de un partido jugado: en la portada aparecerán los jugadores que jugaron. Se cierra sola a las 48 horas (o antes, con «Cerrar votación»); al reabrirla vuelve a tener 48 horas. Al cerrarse, la portada muestra al ganador.
+        Abre la votación de un partido jugado y elige {MIN_CANDIDATES} o {MAX_CANDIDATES} jugadores: solo ellos saldrán en la portada para votar. Se cierra sola a las 48 horas (o antes, con «Cerrar votación»); al reabrirla vuelve a tener 48 horas. Al cerrarse, la portada muestra al ganador.
         {openPoll && ' Solo conviene tener una votación abierta a la vez.'}
       </Notice>
       {error && <Notice kind="error">{error}</Notice>}
@@ -90,7 +106,7 @@ export function MvpAdmin({ team }: { team: 'primer' | 'juvenil' }) {
                 J{m.round} · {m.home ? 'vs' : 'en'} {m.opponent} <span className="text-white/50">({m.score_us}-{m.score_them})</span>
               </p>
               {!m.lineup && <span className="text-xs text-white/50">Sin alineación: importa el acta primero</span>}
-              {m.lineup && !poll && <Button onClick={() => openVote(m.id!)}>Abrir votación</Button>}
+              {m.lineup && !poll && picking !== m.id && <Button onClick={() => startPicking(m.id!)}>Abrir votación</Button>}
               {poll && isOpen(poll) && (
                 <Button variant="danger" onClick={() => run(supabase.from('mvp_polls').update({ status: 'closed', closed_at: new Date().toISOString() }).eq('id', poll.id))}>
                   Cerrar votación
@@ -105,9 +121,46 @@ export function MvpAdmin({ team }: { team: 'primer' | 'juvenil' }) {
                 </Button>
               )}
             </div>
+            {picking === m.id && !poll && (
+              <div className="space-y-3 border-t border-white/10 pt-3">
+                <p className="text-sm text-white/70">
+                  Elige {MIN_CANDIDATES} o {MAX_CANDIDATES} jugadores para votar <b className="tabular-nums text-white">({selected.length}/{MAX_CANDIDATES})</b>. Primero salen los que jugaron.
+                </p>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {[...squad]
+                    .sort((a, b) => Number(playedNames(m.lineup).has(b.ffcm)) - Number(playedNames(m.lineup).has(a.ffcm)))
+                    .map((p) => {
+                      const on = selected.includes(p.id)
+                      const played = playedNames(m.lineup).has(p.ffcm)
+                      return (
+                        <li key={p.id}>
+                          <label
+                            className={`flex cursor-pointer items-center gap-3 rounded-xl border p-2 transition ${on ? 'border-gold bg-gold/10' : 'border-white/10 bg-white/5 hover:bg-white/10'} ${!on && selected.length >= MAX_CANDIDATES ? 'opacity-40' : ''}`}
+                          >
+                            <input type="checkbox" className="sr-only" checked={on} onChange={() => toggle(p.id)} disabled={!on && selected.length >= MAX_CANDIDATES} />
+                            <span className="size-10 shrink-0 overflow-hidden rounded-full bg-club-800">
+                              <PlayerImage player={p} className="size-full" />
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{p.firstName} {p.lastName}</span>
+                            <span className={`text-[11px] font-semibold uppercase tracking-wider ${played ? 'text-emerald-300' : 'text-white/40'}`}>{played ? 'Jugó' : 'No jugó'}</span>
+                            <span className={`grid size-5 shrink-0 place-items-center rounded-full border text-xs ${on ? 'border-gold bg-gold text-club-950' : 'border-white/30'}`} aria-hidden>{on ? '✓' : ''}</span>
+                          </label>
+                        </li>
+                      )
+                    })}
+                </ul>
+                <div className="flex flex-wrap gap-2">
+                  <Button disabled={selected.length < MIN_CANDIDATES} onClick={() => openVote(m.id!, selected)}>
+                    {selected.length < MIN_CANDIDATES ? `Faltan ${MIN_CANDIDATES - selected.length} por elegir` : `Abrir votación con estos ${selected.length}`}
+                  </Button>
+                  <Button variant="ghost" onClick={() => setPicking(null)}>Cancelar</Button>
+                </div>
+              </div>
+            )}
             {poll && (
               <div className="text-sm">
                 <p className="mb-1 text-xs text-white/50">{isOpen(poll) ? `Abierta · se cierra sola el ${fmtCloses(poll)}` : 'Cerrada'} · {total} votos</p>
+                {poll.candidates && <p className="mb-1 text-xs text-white/50">Candidatos: {poll.candidates.map(name).join(', ')}</p>}
                 <ol className="space-y-0.5">
                   {res.slice(0, 5).map((r, i) => (
                     <li key={r.player_id} className="flex justify-between">

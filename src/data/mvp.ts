@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
-import type { Match, MvpPoll, Player } from './types'
+import { sortPlayers } from './build'
+import type { Lineup, Match, MvpPoll, Player } from './types'
 
 // Las votaciones se cierran solas a las 48 horas (en Supabase, cada 5 minutos); aquí se tiene en cuenta al momento
 const HOURS = 48
@@ -8,11 +9,17 @@ export const isOpen = (p: MvpPoll, now = Date.now()) => p.status === 'open' && c
 export const fmtCloses = (p: MvpPoll) =>
   closesAt(p).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
-// Candidatos: los que jugaron el partido (titulares y los que entraron)
-export function candidates(match: Match, players: Player[]) {
-  const l = match.lineup
-  if (!l) return []
-  const played = new Set([...l.starters.map(([, n]) => n), ...l.subs.map((s) => s.in)])
+// El admin elige entre 4 y 5 candidatos al abrir la votación
+export const MIN_CANDIDATES = 4
+export const MAX_CANDIDATES = 5
+
+// Nombres (como en el acta) de quienes jugaron: titulares y los que entraron
+export const playedNames = (l?: Lineup | null) => new Set(l ? [...l.starters.map(([, n]) => n), ...l.subs.map((s) => s.in)] : [])
+
+// Candidatos de una votación: los que eligió el admin; en las antiguas, todos los que jugaron el partido
+export function candidates(poll: Pick<MvpPoll, 'candidates'>, match: Match, players: Player[]) {
+  if (poll.candidates) return sortPlayers(players.filter((p) => poll.candidates!.includes(p.id)))
+  const played = playedNames(match.lineup)
   return players.filter((p) => played.has(p.ffcm))
 }
 

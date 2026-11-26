@@ -43,7 +43,7 @@ export function MvpCard({ matchId }: { matchId?: number }) {
   }, [team, matchId])
 
   if (!poll || !match) return null
-  const list = candidates(match, team.players)
+  const list = candidates(poll, match, team.players)
   const total = results?.reduce((a, r) => a + r.votes, 0) ?? 0
   const byId = (id: string) => team.players.find((p) => p.id === id)
   const pct = (id: string) => (total ? Math.round(((results?.find((r) => r.player_id === id)?.votes ?? 0) / total) * 100) : 0)

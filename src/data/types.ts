@@ -122,6 +122,7 @@ export interface MvpPoll {
   status: 'open' | 'closed'
   opened_at: string
   closed_at: string | null
+  candidates: string[] | null // ids de los jugadores elegidos por el admin; null: todos los que jugaron (votaciones antiguas)
 }
 
 export interface Seed {
